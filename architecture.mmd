@@ -1,0 +1,46 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#e3f2fd', 'primaryTextColor': '#000000', 'primaryBorderColor': '#1565c0', 'lineColor': '#37474f', 'edgeLabelBackground': '#ffffff', 'fontSize': '15px'}, 'flowchart': {'rankSpacing': 45, 'nodeSpacing': 45, 'wrappingWidth': 320}}}%%
+flowchart TB
+    CALLER["👤 Caller<br/>POST /api/produce"]
+
+    subgraph VNET["VNet 10.100.0.0/16"]
+        direction TB
+        subgraph FNS["snet-functions 10.100.2.0/24"]
+            FN["⚡ Function App, Flex Consumption<br/>user-assigned identity<br/>produce (HTTP) + consume (Event Hub trigger)"]
+            NAT["🌐 NAT gateway + public IP"]
+        end
+        subgraph PL["snet-privatelink 10.100.1.0/24"]
+            STPE["🔌 Function storage endpoints<br/>blob + queue + table"]
+            EHPE["🔌 Event Hub endpoint"]
+            AMPE["🔌 AMPLS endpoint"]
+        end
+    end
+
+    STFN["📦 Function storage account<br/>PRIVATE, Entra ID only"]
+    AMPLS["🔗 Azure Monitor<br/>Private Link Scope"]
+    ENTRA["Entra ID, control plane,<br/>CRL/OCSP"]
+
+    subgraph NSP["🛡️ Network Security Perimeter (Learning or Enforced)"]
+        RULES["📋 Inbound rules<br/>allow-subscription<br/>allow-public-ips (optional)"]
+        EH["📨 Event Hub namespace<br/>public, no SAS keys"]
+        ST["📦 Public storage account<br/>SecuredByPerimeter"]
+        KV["🔑 Key Vault"]
+    end
+
+    LAW["📊 Log Analytics + Sentinel"]
+
+    CALLER -->|"public HTTPS"| FN
+    FN --> NAT -->|"public egress"| ENTRA
+    FN -->|"runtime storage"| STPE --> STFN
+    FN -->|"events"| EHPE --> EH
+    AMPE --> AMPLS --> LAW
+    FN -.->|"FunctionAppLogs"| LAW
+    NSP -.->|"access logs"| LAW
+
+    style VNET fill:#ede7f6,stroke:#4527a0,stroke-width:2px,color:#000
+    style PL fill:#e8eaf6,stroke:#283593,color:#000
+    style FNS fill:#e8eaf6,stroke:#283593,color:#000
+    style NSP fill:#e0f2f1,stroke:#00695c,stroke-width:2px,color:#000
+    style RULES fill:#ffffff,stroke:#00695c,color:#000
+    style NAT fill:#fff3e0,stroke:#e65100,color:#000
+    style ENTRA fill:#eceff1,stroke:#546e7a,color:#000
+    style STFN fill:#fce4ec,stroke:#ad1457,color:#000

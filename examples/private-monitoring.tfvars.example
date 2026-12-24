@@ -1,0 +1,4 @@
+# Azure Monitor ingestion and query only through the private endpoint.
+# Portal and API queries from outside the VNet stop working.
+ampls_ingestion_access_mode = "PrivateOnly"
+ampls_query_access_mode     = "PrivateOnly"

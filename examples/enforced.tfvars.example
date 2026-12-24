@@ -1,0 +1,5 @@
+# Perimeter actively blocks public access that no rule allows.
+# 203.0.113.0/24 is a documentation range: replace it with the public IP you run
+# Terraform from, or the storage data-plane refresh fails with a 403.
+nsp_access_mode    = "Enforced"
+allowed_public_ips = ["203.0.113.10/32"]

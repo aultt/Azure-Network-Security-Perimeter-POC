@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars (ignored by Git) and adjust. Every value is optional.
+
+# subscription_id     = "00000000-0000-0000-0000-000000000000" # or set ARM_SUBSCRIPTION_ID
+# location            = "eastus"  # VNet, private endpoints, NSP, Key Vault, Function
+# data_location       = "eastus2" # public storage, Event Hub, Log Analytics
+# resource_group_name = "rg-nsp-poc"
+# name_prefix         = "nsppoc"
+
+# Approved egress FQDNs: adds an outbound NSP access rule.
+# allowed_outbound_fqdns = ["login.microsoftonline.com", "graph.microsoft.com"]
+
+# Optional components.
+# enable_key_vault   = true
+# key_vault_sku      = "standard" # "premium" for HSM-backed keys
+# enable_storage_cmk = false      # read DEPLOYMENT.md first
+# enable_dcr         = true
+# enable_sentinel    = true
+
+# Set false if your principal cannot create role assignments on the namespace.
+# assign_eventhub_rbac = true
