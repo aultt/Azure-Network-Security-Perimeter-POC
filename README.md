@@ -27,6 +27,43 @@ npx --yes --package @mermaid-js/mermaid-cli mmdc -i architecture.mmd -o architec
 The Event Hub and Azure Monitor private endpoints reach their targets across
 regions.
 
+## How it works, and where it stops
+
+1. A caller posts to the Function's public HTTPS endpoint with a function key.
+2. The Function sends the events to Event Hub over a **private endpoint**, signed in
+   with its managed identity. A second function reads them back the same way.
+3. The perimeter decides who may use the **public** endpoints of the storage account,
+   Event Hub and Key Vault, and logs each decision to Log Analytics.
+
+| Do not assume | Because |
+|---------------|---------|
+| Events flowing means the perimeter works | They use a private endpoint, and private endpoint traffic needs no perimeter rule. Test the public endpoints separately |
+| The default setup blocks anything new | `Learning` mode only logs. `Enforced` blocks |
+| `Enforced` means only listed addresses get in | The `allow-subscription` rule also admits callers from the same Azure subscription |
+| A perimeter rule grants access to data | It opens the network path only. The caller still needs a data role |
+| Everything here is inside the perimeter | The Function App is not a member. Its public endpoint is protected by a function key |
+
+## What has been tested
+
+| Check | Result |
+|-------|--------|
+| Send and receive events over the private endpoint | Worked live, July 2026, earlier version |
+| Perimeter in `Enforced` mode with all three members | Ran live, July 2026, earlier version. There is no saved result of a blocked public call |
+| Application Insights through the private link scope | Failed live, cause not found. Use `FunctionAppLogs` |
+| Storage customer-managed key (`enable_storage_cmk = true`) | Never deployed successfully |
+| This public copy | Offline validation and mocked tests only |
+
+Details: [what has been tested](DEPLOYMENT.md#what-has-been-tested).
+
+## Before you start
+
+- OpenTofu or Terraform 1.9+, the Azure CLI, and Azure Functions Core Tools v4.
+- Permission to create resources **and** role assignments, for example Owner.
+- The `Microsoft.App` resource provider registered, among others.
+- No Azure Policy that forces storage or Key Vault private, or an exemption from it.
+
+Full list: [prerequisites](DEPLOYMENT.md#prerequisites).
+
 ## Layout
 
 | Path | Purpose |
@@ -88,6 +125,20 @@ stays recoverable for 7 days.
   tokens, the Functions control plane and CRL/OCSP checks need public egress.
 - **Event Hub is public and private.** The perimeter governs the public endpoint;
   the Function uses the private one.
+
+## Lessons learned
+
+The ones most likely to cost you time. All of them are in
+[DEPLOYMENT.md](DEPLOYMENT.md#lessons-learned).
+
+- **`Enforced` can lock out Terraform.** It reads storage over the public endpoint, so
+  when your public IP changes, the next plan fails with a 403.
+- **An empty storage key beats the identity settings.** The platform added a connection
+  string with an empty `AccountKey=`, and the Event Hub listener never started. Setting
+  `AzureWebJobsStorage = ""` fixes it.
+- **Scale to zero stopped the consumer.** Keep one `always_ready` instance.
+- **Role assignments take time.** With shared keys off, creating a container fails until
+  the role has spread, hence the `time_sleep` steps.
 
 ## Not covered
 
